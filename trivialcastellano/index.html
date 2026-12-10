@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivial de Lengua Castellana - Ciclo Superior</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Estilos personalizados y animaciones */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: radial-gradient(circle at top left, #e0f2fe, #f0fdf4, #fef3c7);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Tablero Circular */
+        .board-container {
+            position: relative;
+            width: 100%;
+            max-width: 520px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+        }
+
+        .board-ring {
+            position: absolute;
+            inset: 5%;
+            border-radius: 50%;
+            border: 14px solid #cbd5e1;
+            box-shadow: inset 0 0 25px rgba(0,0,0,0.1), 0 10px 25px rgba(0,0,0,0.1);
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(8px);
+        }
+
+        .board-space {
+            position: absolute;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2), inset 0 2px 4px rgba(255,255,255,0.4);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 10;
+            border: 3px solid white;
+        }
+
+        .board-space.wedge-space {
+            width: 56px;
+            height: 56px;
+            border: 4px solid #fbbf24;
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.6), 0 4px 8px rgba(0,0,0,0.3);
+            z-index: 15;
+        }
+
+        .board-space.valid-move {
+            cursor: pointer;
+            animation: pulse-target 1.2s infinite;
+            z-index: 25;
+            border-color: #1e293b;
+        }
+
+        @keyframes pulse-target {
+            0%, 100% { transform: translate(-50%, -50%) scale(1.15); box-shadow: 0 0 0 0 rgba(30, 41, 59, 0.7); }
+            50% { transform: translate(-50%, -50%) scale(1.3); box-shadow: 0 0 0 10px rgba(30, 41, 59, 0); }
+        }
+
+        /* Fichas de los equipos */
+        .team-token {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: white;
+            font-weight: 800;
+        }
+
+        /* Dado 3D / Animado */
+        .dice-box {
+            width: 84px;
+            height: 84px;
+            background: linear-gradient(145deg, #ffffff, #f1f5f9);
+            border-radius: 18px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15), inset 0 -4px 0 #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #1e293b;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 2px solid #e2e8f0;
+        }
+
+        .dice-box:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 24px rgba(0,0,0,0.2), inset 0 -4px 0 #cbd5e1;
+        }
+
+        .dice-box:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+
+        .dice-rolling {
+            animation: shake-dice 0.5s ease-in-out infinite;
+        }
+
+        @keyframes shake-dice {
+            0% { transform: rotate(0deg) scale(1.1); }
+            25% { transform: rotate(15deg) scale(1.15); }
+            50% { transform: rotate(-15deg) scale(1.1); }
+            75% { transform: rotate(10deg) scale(1.15); }
+            100% { transform: rotate(0deg) scale(1.1); }
+        }
+
+        /* Quesitos SVG */
+        .wedge-svg {
+            transition: all 0.4s ease;
+        }
+
+        /* Confeti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            animation: fall linear forwards;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(720deg);
+            }
+        }
+
+        /* Ajustes responsivos para pantallas pequeñas */
+        @media (max-width: 640px) {
+            .board-space { width: 32px; height: 32px; font-size: 0.75rem; }
+            .board-space.wedge-space { width: 42px; height: 42px; }
+            .team-token { width: 18px; height: 18px; font-size: 8px; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col">
+
+    <!-- BARRA SUPERIOR -->
+    <header class="bg-white/90 backdrop-blur-md shadow-sm border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md">
+                    <i class="fa-solid fa-spell-check text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-800 leading-tight">Trivial de Lengua</h1>
+                    <p class="text-xs text-slate-500 font-semibold">Ciclo Superior de Primaria (5.º y 6.º)</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button id="btn-sound" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Silenciar/Activar sonido">
+                    <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+                <button onclick="openRulesModal()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-question"></i> <span class="hidden sm:inline">Reglas</span>
+                </button>
+                <button id="btn-reset" onclick="confirmReset()" class="hidden px-3 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-right"></i> <span class="hidden sm:inline">Nueva Partida</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- PANTALLA DE CONFIGURACIÓN INICIAL -->
+    <main id="setup-screen" class="flex-1 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-100 max-w-2xl w-full p-6 sm:p-8">
+            <div class="text-center mb-8">
+                <span class="inline-block px-4 py-1.5 rounded-full bg-indigo-100 text-indigo-700 font-bold text-sm mb-3">
+                    ¡Aprende jugando en equipo!
+                </span>
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">Configura los Equipos</h2>
+                <p class="text-slate-500">Elige cuántos equipos participarán y personaliza sus nombres.</p>
+            </div>
+
+            <!-- Selector de número de equipos -->
+            <div class="mb-6">
+                <label class="block text-sm font-bold text-slate-700 mb-2 text-center">Número de Equipos:</label>
+                <div class="grid grid-cols-3 gap-3 max-w-md mx-auto">
+                    <button type="button" onclick="setTeamCount(2)" id="count-2" class="count-btn py-3 rounded-2xl font-bold text-lg border-2 transition">2 Equipos</button>
+                    <button type="button" onclick="setTeamCount(3)" id="count-3" class="count-btn py-3 rounded-2xl font-bold text-lg border-2 transition">3 Equipos</button>
+                    <button type="button" onclick="setTeamCount(4)" id="count-4" class="count-btn py-3 rounded-2xl font-bold text-lg border-2 transition">4 Equipos</button>
+                </div>
+            </div>
+
+            <!-- Lista de inputs para los equipos -->
+            <div id="teams-setup-list" class="space-y-3 mb-8">
+                <!-- Se genera dinámicamente con JS -->
+            </div>
+
+            <!-- Leyenda de categorías -->
+            <div class="bg-slate-50 rounded-2xl p-4 mb-6 border border-slate-200">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 text-center">Los 4 Quesitos y el Temario Completo</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                    <div class="bg-white p-2.5 rounded-xl shadow-sm border-l-4 border-blue-500">
+                        <div class="font-extrabold text-blue-700 text-sm mb-1">🔵 Ortografía y Puntuación</div>
+                        <p class="text-slate-600 leading-relaxed">Sílaba tónica/átona, acentuación, tilde diacrítica, b/v, h, g/j, x/s y signos de puntuación.</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+                        <div class="font-extrabold text-emerald-700 text-sm mb-1">🟢 El Verbo (Completo)</div>
+                        <p class="text-slate-600 leading-relaxed">Conjugaciones, persona, número, tiempo, formas simples y compuestas, modo y formas no personales.</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-xl shadow-sm border-l-4 border-amber-500">
+                        <div class="font-extrabold text-amber-700 text-sm mb-1">🟠 Gramática y Sintaxis</div>
+                        <p class="text-slate-600 leading-relaxed">Sustantivos, adjetivos (grados), determinantes, pronombres, adverbios, preposiciones, conjunciones, tipos de oraciones, sujeto/predicado (núcleos) y complementos (CD, CI, CC).</p>
+                    </div>
+                    <div class="bg-white p-2.5 rounded-xl shadow-sm border-l-4 border-purple-500">
+                        <div class="font-extrabold text-purple-700 text-sm mb-1">🟣 Léxico, Comunicación y Textos</div>
+                        <p class="text-slate-600 leading-relaxed">Comunicación, medios y noticia, anuncio, descripción, compuestas, derivación, familias de palabras, polisémicas, homófonas, sinónimos y antónimos.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtro de apartados (Opcional) -->
+            <div class="mb-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <label class="text-sm font-bold text-slate-700">Filtrar apartados (<span id="selected-topics-count">25</span> seleccionados):</label>
+                    <button type="button" onclick="toggleAllTopics()" class="text-xs font-bold text-indigo-600 hover:underline">Marcar / Desmarcar todos</button>
+                </div>
+                <div id="topics-filter-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto p-2.5 bg-slate-50 rounded-2xl border border-slate-200 text-xs">
+                    <!-- Checkboxes generados por JS -->
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-display font-bold text-xl shadow-lg shadow-indigo-200 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-play"></i> ¡Empezar Partida!
+            </button>
+        </div>
+    </main>
+
+    <!-- PANTALLA PRINCIPAL DEL JUEGO -->
+    <main id="game-screen" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        
+        <!-- PANEL IZQUIERDO: MARCADORES Y QUESITOS -->
+        <div class="lg:col-span-4 space-y-3 order-2 lg:order-1">
+            <h2 class="font-display font-bold text-lg text-slate-700 px-1 flex items-center gap-2">
+                <i class="fa-solid fa-trophy text-amber-500"></i> Marcador de Equipos
+            </h2>
+            <div id="scoreboard" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+                <!-- Tarjetas de equipos generadas por JS -->
+            </div>
+        </div>
+
+        <!-- PANEL CENTRAL: TABLERO CIRCULAR Y DADO -->
+        <div class="lg:col-span-8 flex flex-col items-center justify-center order-1 lg:order-2">
+            
+            <!-- Banner de Turno Actual -->
+            <div id="turn-banner" class="mb-4 px-6 py-2.5 rounded-full bg-white shadow-md border-2 flex items-center gap-3 transition-all">
+                <span id="turn-color-dot" class="w-4 h-4 rounded-full"></span>
+                <span id="turn-text" class="font-display font-bold text-lg text-slate-800">Turno del Equipo Rojo</span>
+            </div>
+
+            <!-- Contenedor del Tablero -->
+            <div class="board-container">
+                <div class="board-ring"></div>
+                
+                <!-- Centro del tablero con el Dado -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center z-20 pointer-events-none">
+                    <div class="bg-white/95 backdrop-blur-md p-4 sm:p-5 rounded-3xl shadow-xl border border-slate-200 flex flex-col items-center pointer-events-auto max-w-[210px] text-center">
+                        <button id="dice-btn" onclick="rollDice()" class="dice-box mb-2" title="Haz clic para tirar el dado">
+                            <i id="dice-icon" class="fa-solid fa-dice text-indigo-600"></i>
+                        </button>
+                        <p id="action-instruction" class="text-xs sm:text-sm font-bold text-slate-600 leading-snug">
+                            ¡Tira el dado para avanzar!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Casillas y Fichas se renderizan aquí -->
+                <div id="board-spaces"></div>
+                <div id="board-tokens"></div>
+            </div>
+
+            <!-- Leyenda rápida debajo del tablero -->
+            <div class="mt-4 flex flex-wrap justify-center gap-3 text-xs font-bold text-slate-600 bg-white/80 px-4 py-2 rounded-2xl shadow-sm">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-blue-500"></span> Ortografía</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> El Verbo</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500"></span> Gramática y Sintaxis</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-purple-500"></span> Léxico y Textos</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-pink-500"></span> ¡Comodín!</span>
+                <span class="flex items-center gap-1.5"><i class="fa-solid fa-star text-amber-400"></i> Casilla de Quesito</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL DE PREGUNTA -->
+    <div id="question-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full overflow-hidden transform transition-all scale-100">
+            <!-- Cabecera de categoría -->
+            <div id="q-header" class="p-5 text-white flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white/20 p-2.5 rounded-xl shrink-0">
+                        <i id="q-icon" class="fa-solid fa-book text-xl"></i>
+                    </div>
+                    <div>
+                        <span id="q-wedge-badge" class="hidden text-xs uppercase tracking-wider font-extrabold bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-full mb-1 inline-block">
+                            ⭐ ¡Pregunta de Quesito!
+                        </span>
+                        <h3 id="q-category" class="font-display font-bold text-lg sm:text-xl leading-tight">Ortografía</h3>
+                        <p id="q-topic-label" class="text-xs font-bold text-white/90 mt-0.5">Apartado 2: La acentuación</p>
+                    </div>
+                </div>
+                <div id="q-team-badge" class="bg-white/20 px-3 py-1 rounded-full text-xs sm:text-sm font-bold shrink-0">
+                    Equipo Rojo
+                </div>
+            </div>
+
+            <!-- Cuerpo de la pregunta -->
+            <div class="p-6 sm:p-8">
+                <p id="q-text" class="text-xl sm:text-2xl font-bold text-slate-800 mb-6 leading-snug">
+                    ¿Cuál de estas palabras está escrita correctamente?
+                </p>
+
+                <!-- Opciones -->
+                <div id="q-options" class="space-y-3">
+                    <!-- Botones generados por JS -->
+                </div>
+
+                <!-- Explicación / Retroalimentación -->
+                <div id="q-feedback" class="hidden mt-6 p-4 rounded-2xl border-2">
+                    <div class="flex items-start gap-3">
+                        <i id="q-feedback-icon" class="fa-solid fa-circle-check text-2xl mt-0.5"></i>
+                        <div>
+                            <h4 id="q-feedback-title" class="font-bold text-lg">¡Correcto!</h4>
+                            <p id="q-feedback-text" class="text-sm mt-1">Explicación gramatical aquí.</p>
+                        </div>
+                    </div>
+                    <button onclick="closeQuestionModal()" class="mt-4 w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold transition">
+                        Continuar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE VICTORIA -->
+    <div id="victory-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 text-center relative overflow-hidden">
+            <div class="w-24 h-24 bg-amber-100 text-amber-500 rounded-full flex items-center justify-center mx-auto mb-4 text-5xl shadow-inner">
+                <i class="fa-solid fa-crown"></i>
+            </div>
+            <h2 class="font-display font-bold text-3xl text-slate-800 mb-2">¡Tenemos Campeones!</h2>
+            <p id="winner-name" class="text-2xl font-extrabold text-indigo-600 mb-4">Equipo Rojo</p>
+            <p class="text-slate-600 mb-8">¡Habéis conseguido los 4 quesitos demostrando ser unos expertos en lengua castellana!</p>
+            <button onclick="resetToSetup()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-display font-bold text-xl shadow-lg transition">
+                Jugar Otra Vez
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL DE REGLAS Y CONFIRMACIÓN -->
+    <div id="rules-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 sm:p-8">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display font-bold text-2xl text-slate-800">Reglas del Juego</h3>
+                <button onclick="closeRulesModal()" class="text-slate-400 hover:text-slate-600 text-2xl">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <ul class="space-y-3 text-slate-600 text-sm sm:text-base mb-6">
+                <li class="flex items-start gap-2.5">
+                    <span class="bg-indigo-100 text-indigo-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <span>En tu turno, pulsa el <strong>dado</strong> para obtener un número del 1 al 6.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="bg-indigo-100 text-indigo-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <span>Elige hacia qué lado del tablero circular quieres mover tu ficha (hacia adelante o hacia atrás).</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="bg-indigo-100 text-indigo-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <span>Responde a la pregunta de la categoría correspondiente. <strong>Si aciertas, ¡sigues tirando!</strong> Si fallas, pasa el turno al siguiente equipo.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="bg-amber-100 text-amber-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">★</span>
+                    <span>Las casillas grandes con borde dorado son <strong>Casillas de Quesito</strong>. ¡Si aciertas en ellas ganarás el quesito de ese color!</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="bg-emerald-100 text-emerald-700 font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5">🏆</span>
+                    <span>El primer equipo en conseguir los <strong>4 quesitos</strong> gana la partida.</span>
+                </li>
+            </ul>
+            <button onclick="closeRulesModal()" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition">
+                ¡Entendido!
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL DE CONFIRMACIÓN DE REINICIO -->
+    <div id="reset-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center">
+            <div class="w-16 h-16 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="font-display font-bold text-xl text-slate-800 mb-2">¿Reiniciar partida?</h3>
+            <p class="text-slate-500 text-sm mb-6">Se perderá el progreso actual de todos los equipos.</p>
+            <div class="flex gap-3">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">Cancelar</button>
+                <button onclick="resetToSetup()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold transition">Sí, reiniciar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           1. CONFIGURACIÓN DE CATEGORÍAS, APARTADOS (TEMARIO COMPLETO) Y EQUIPOS
+           ========================================================================== */
+        const TOPICS_LIST = [
+            // Bloque A
+            { id: 1,  cat: 'lexico',     title: '1. La comunicación y sus elementos' },
+            { id: 2,  cat: 'ortografia', title: '2. Ortografía: sílaba tónica/átona, acentuación y b / v' },
+            { id: 3,  cat: 'gramatica',  title: '3. Gramática: pronombres personales' },
+            { id: 4,  cat: 'gramatica',  title: '4. Los adverbios (lugar, tiempo, modo, cant., afirm., neg., duda)' },
+            { id: 5,  cat: 'gramatica',  title: '5. Sujeto y predicado (núcleos) y complementos (CD, CI y CC)' },
+            { id: 6,  cat: 'lexico',     title: '6. Palabras compuestas' },
+            { id: 7,  cat: 'verbo',      title: '7. El verbo: conjugaciones, persona, número, tiempo, modo y f. no personales' },
+            { id: 8,  cat: 'ortografia', title: '8. El acento diacrítico' },
+            { id: 9,  cat: 'ortografia', title: '9. Ortografía: la h, la g y la j' },
+            { id: 10, cat: 'lexico',     title: '10. Las palabras homófonas' },
+            { id: 11, cat: 'lexico',     title: '11. La derivación, formación de adjetivos y sustantivos' },
+            { id: 12, cat: 'ortografia', title: '12. Palabras con x / s' },
+            { id: 13, cat: 'ortografia', title: '13. Signos de puntuación' },
+            { id: 14, cat: 'gramatica',  title: '14. Preposiciones y conjunciones' },
+            // Bloque B (Nuevos apartados añadidos)
+            { id: 15, cat: 'lexico',     title: '15. Los medios de comunicación y la noticia (partes y redacción)' },
+            { id: 16, cat: 'gramatica',  title: '16. El sustantivo: clases (común, propio, concreto, abstracto, indiv., colectivo), género y número' },
+            { id: 17, cat: 'gramatica',  title: '17. El adjetivo: grado (positivo, comparativo, superlativo), género y número' },
+            { id: 18, cat: 'lexico',     title: '18. La descripción (objetiva, subjetiva, retrato, paisaje)' },
+            { id: 19, cat: 'lexico',     title: '19. Sinónimos y antónimos' },
+            { id: 20, cat: 'gramatica',  title: '20. Tipos de oraciones (enunciativas, interrogativas, exclamativas, exhortativas, dubitativas, desiderativas)' },
+            { id: 21, cat: 'gramatica',  title: '21. Los determinantes (artículos, demostrativos, posesivos, indefinidos y numerales)' },
+            { id: 22, cat: 'lexico',     title: '22. Palabras polisémicas' },
+            { id: 23, cat: 'lexico',     title: '23. Familias de palabras (palabra primitiva y derivadas)' },
+            { id: 24, cat: 'gramatica',  title: '24. Categorías gramaticales (sustantivo, adjetivo, verbo, determinante, preposición)' },
+            { id: 25, cat: 'lexico',     title: '25. El anuncio: elementos y finalidad' }
+        ];
+
+        const CATEGORIES = {
+            ortografia: {
+                id: 'ortografia',
+                name: 'Ortografía y Puntuación',
+                short: 'Ortografía',
+                color: '#3b82f6', // Blue-500
+                bgClass: 'bg-blue-500',
+                icon: 'fa-pen-nib'
+            },
+            verbo: {
+                id: 'verbo',
+                name: 'El Verbo',
+                short: 'El Verbo',
+                color: '#10b981', // Emerald-500
+                bgClass: 'bg-emerald-500',
+                icon: 'fa-bolt'
+            },
+            gramatica: {
+                id: 'gramatica',
+                name: 'Gramática y Sintaxis',
+                short: 'Gramática',
+                color: '#f59e0b', // Amber-500
+                bgClass: 'bg-amber-500',
+                icon: 'fa-sitemap'
+            },
+            lexico: {
+                id: 'lexico',
+                name: 'Léxico, Comunicación y Textos',
+                short: 'Léxico/Textos',
+                color: '#a855f7', // Purple-500
+                bgClass: 'bg-purple-500',
+                icon: 'fa-comments'
+            },
+            comodin: {
+                id: 'comodin',
+                name: '¡Comodín Lingüístico! (Tira otra vez)',
+                short: 'Comodín',
+                color: '#ec4899', // Pink-500
+                bgClass: 'bg-pink-500',
+                icon: 'fa-wand-magic-sparkles'
+            }
+        };
+
+        const TEAM_PRESETS = [
+            { name: 'Equipo Rojo', color: '#ef4444', bg: 'bg-red-500', border: 'border-red-500', light: 'bg-red-50', text: 'text-red-700' },
+            { name: 'Equipo Azul', color: '#2563eb', bg: 'bg-blue-600', border: 'border-blue-600', light: 'bg-blue-50', text: 'text-blue-700' },
+            { name: 'Equipo Verde', color: '#16a34a', bg: 'bg-green-600', border: 'border-green-600', light: 'bg-green-50', text: 'text-green-700' },
+            { name: 'Equipo Amarillo', color: '#eab308', bg: 'bg-yellow-500', border: 'border-yellow-500', light: 'bg-yellow-50', text: 'text-yellow-700' }
+        ];
+
+        /* ==========================================================================
+           2. BANCO DE PREGUNTAS POR APARTADOS (CICLO SUPERIOR PRIMARIA)
+           ========================================================================== */
+        const ALL_QUESTIONS = [
+            // APARTADO 1: La comunicación y sus elementos
+            {
+                topicId: 1, cat: 'lexico',
+                q: "En una conversación telefónica, ¿qué elemento de la comunicación es el teléfono móvil o las ondas sonoras?",
+                options: ["El código", "El canal", "El receptor", "El contexto"],
+                answer: 1,
+                exp: "El canal es el medio físico por el que viaja el mensaje desde el emisor hasta el receptor."
+            },
+            {
+                topicId: 1, cat: 'lexico',
+                q: "Cuando ves una señal de tráfico de 'Stop', ¿qué tipo de código se está utilizando?",
+                options: ["Código verbal escrito", "Código no verbal (visual)", "Código verbal oral", "No hay código"],
+                answer: 1,
+                exp: "Las señales de tráfico, los gestos o los sonidos de una sirena pertenecen a la comunicación no verbal."
+            },
+            {
+                topicId: 1, cat: 'lexico',
+                q: "La profesora explica la lección en castellano a sus alumnos. ¿Quién es el emisor y cuál es el código?",
+                options: ["Emisor: alumnos / Código: matemáticas", "Emisor: profesora / Código: lengua castellana", "Emisor: lección / Código: el aula", "Emisor: profesora / Código: el aire"],
+                answer: 1,
+                exp: "El emisor es quien transmite la información (la profesora) y el código es el sistema de signos usado (el idioma)."
+            },
+
+            // APARTADO 2: Ortografía: sílaba tónica/átona, acentuación y palabras con v y con b
+            {
+                topicId: 2, cat: 'ortografia',
+                q: "¿Cuál es la sílaba TÓNICA de la palabra 'amistad' y qué tipo de palabra es?",
+                options: ["a- (esdrújula)", "-mis- (llana)", "-tad (aguda)", "No tiene sílaba tónica"],
+                answer: 2,
+                exp: "La mayor fuerza de voz recae en la última sílaba ('-tad'), por lo que es aguda y no lleva tilde al terminar en 'd'."
+            },
+            {
+                topicId: 2, cat: 'ortografia',
+                q: "Señala la serie en la que TODAS las palabras están bien escritas con 'b' o 'v':",
+                options: ["Hervir, prohibir, movilidad", "Herbir, prohivir, mobilidad", "Hervir, prohivir, movilidad", "Herbir, prohibir, mobilidad"],
+                answer: 0,
+                exp: "'Hervir' es excepción de los verbos en -bir; 'prohibir' lleva 'b'; y 'movilidad' va con 'v' por venir de móvil."
+            },
+            {
+                topicId: 2, cat: 'ortografia',
+                q: "¿Por qué lleva tilde la palabra 'murciélago'?",
+                options: ["Es aguda", "Es llana", "Es esdrújula", "Es sobresdrújula"],
+                answer: 2,
+                exp: "'Mur-cié-la-go' tiene la sílaba tónica en el antepenúltimo lugar (esdrújula) y todas llevan tilde."
+            },
+            {
+                topicId: 2, cat: 'ortografia',
+                q: "Todas las formas del pretérito imperfecto de indicativo de la 1.ª conjugación (cantaba, jugábamos...) se escriben con:",
+                options: ["Siempre con 'v'", "Siempre con 'b'", "Con 'b' en singular y 'v' en plural", "Depende del verbo"],
+                answer: 1,
+                exp: "Las terminaciones -aba, -abas, -ábamos, -abais, -aban se escriben SIEMPRE con 'b'."
+            },
+
+            // APARTADO 3: Gramática: pronombres personales
+            {
+                topicId: 3, cat: 'gramatica',
+                q: "En la oración 'Marta compró flores y se las regaló a su abuela', ¿qué palabras son pronombres personales?",
+                options: ["Marta y flores", "se y las", "regaló y abuela", "a y su"],
+                answer: 1,
+                exp: "'Se' y 'las' son pronombres personales átonos que sustituyen a 'su abuela' y 'flores'."
+            },
+            {
+                topicId: 3, cat: 'gramatica',
+                q: "¿Cuál de los siguientes es un pronombre personal TÓNICO de 1.ª persona del singular?",
+                options: ["Me", "Conmigo / Mí / Yo", "Nos", "Te"],
+                answer: 1,
+                exp: "Los pronombres personales tónicos de 1.ª persona del singular son: yo, mí, conmigo."
+            },
+
+            // APARTADO 4: Los adverbios
+            {
+                topicId: 4, cat: 'gramatica',
+                q: "¿De qué clase es el adverbio destacado en 'Quizás vayamos mañana al cine'?",
+                options: ["De tiempo", "De duda", "De afirmación", "De modo"],
+                answer: 1,
+                exp: "'Quizás' (igual que 'acaso' o 'tal vez') es un adverbio de duda. ('Mañana' sí es de tiempo)."
+            },
+            {
+                topicId: 4, cat: 'gramatica',
+                q: "Señala la opción que contiene SOLO adverbios de lugar:",
+                options: ["Aquí, lejos, encima, detrás", "Ayer, pronto, tarde, siempre", "Bien, mal, despacio, así", "Mucho, poco, bastante, demasiado"],
+                answer: 0,
+                exp: "'Aquí, lejos, encima y detrás' indican ubicación espacial, por lo tanto son adverbios de lugar."
+            },
+
+            // APARTADO 5: Sujeto y predicado (núcleos) y complementos (CD, CI y CC)
+            {
+                topicId: 5, cat: 'gramatica',
+                q: "En 'Los alumnos de sexto ganaron el torneo', ¿cuál es el NÚCLEO del sujeto y el NÚCLEO del predicado?",
+                options: ["Sujeto: sexto / Predicado: torneo", "Sujeto: alumnos / Predicado: ganaron", "Sujeto: Los / Predicado: el", "Sujeto: torneo / Predicado: alumnos"],
+                answer: 1,
+                exp: "El núcleo del sujeto es el sustantivo principal ('alumnos') y el núcleo del predicado es el verbo ('ganaron')."
+            },
+            {
+                topicId: 5, cat: 'gramatica',
+                q: "En la oración 'El cartero entregó una carta a mi vecina ayer', ¿cuál es el Complemento Directo (CD)?",
+                options: ["El cartero", "una carta", "a mi vecina", "ayer"],
+                answer: 1,
+                exp: "'Una carta' es el CD porque recibe directamente la acción del verbo (se puede sustituir por 'la': La entregó)."
+            },
+            {
+                topicId: 5, cat: 'gramatica',
+                q: "¿Qué tipo de complemento es 'a mi vecina' en 'El cartero entregó una carta a mi vecina'?",
+                options: ["Complemento Directo (CD)", "Complemento Indirecto (CI)", "Complemento Circunstancial de Lugar (CCL)", "Sujeto"],
+                answer: 1,
+                exp: "Es el Complemento Indirecto (CI) porque indica el destinatario de la acción (se sustituye por 'le': Le entregó una carta)."
+            },
+            {
+                topicId: 5, cat: 'gramatica',
+                q: "En 'Los atletas corrieron muy rápido por el parque', ¿qué complementos circunstanciales aparecen?",
+                options: ["CC de Tiempo y CC de Cantidad", "CC de Modo (muy rápido) y CC de Lugar (por el parque)", "CD y CI", "Solo hay un CC de Lugar"],
+                answer: 1,
+                exp: "'Muy rápido' responde a ¿cómo? (CC de Modo) y 'por el parque' responde a ¿dónde? (CC de Lugar)."
+            },
+
+            // APARTADO 6: Palabras compuestas
+            {
+                topicId: 6, cat: 'lexico',
+                q: "¿Cuál de estas palabras es una palabra compuesta?",
+                options: ["Panadería", "Sacacorchos", "Submarino", "Librería"],
+                answer: 1,
+                exp: "'Sacacorchos' está formada por la unión de dos palabras simples: el verbo 'sacar' + el sustantivo 'corchos'."
+            },
+            {
+                topicId: 6, cat: 'lexico',
+                q: "¿Qué palabras simples forman la palabra compuesta 'agridulce'?",
+                options: ["Agrio + dulce", "Agua + dulce", "Agricultura + dulce", "Agriar + dulzura"],
+                answer: 0,
+                exp: "'Agridulce' se forma uniendo dos adjetivos: 'agrio' + 'dulce'."
+            },
+
+            // APARTADO 7: El verbo (conjugaciones, persona, número, tiempo, simples/compuestas, modo, f. no personales)
+            {
+                topicId: 7, cat: 'verbo',
+                q: "Analiza 'habíamos saltado': ¿qué tiempo y forma es?",
+                options: ["Pretérito pluscuamperfecto (forma compuesta)", "Pretérito perfecto simple (forma simple)", "Futuro compuesto", "Condicional simple"],
+                answer: 0,
+                exp: "Es una forma compuesta formada por el auxiliar haber ('habíamos') + el participio ('saltado')."
+            },
+            {
+                topicId: 7, cat: 'verbo',
+                q: "¿Cuáles son las tres formas no personales del verbo 'escribir'?",
+                options: ["Escribo, escribí, escribiré", "Escribir, escribiendo, escrito", "Escribir, escribiendo, escribido", "Escrito, escribía, escriba"],
+                answer: 1,
+                exp: "Infinitivo: escribir; Gerundio: escribiendo; Participio irregular: escrito."
+            },
+            {
+                topicId: 7, cat: 'verbo',
+                q: "¿En qué modo está el verbo en 'Ojalá ganemos el partido'?",
+                options: ["Modo Indicativo", "Modo Subjuntivo", "Modo Imperativo", "Es un infinitivo"],
+                answer: 1,
+                exp: "El modo subjuntivo expresa deseos, dudas o posibilidades ('Ojalá ganemos...')."
+            },
+            {
+                topicId: 7, cat: 'verbo',
+                q: "Señala persona, número y conjugación de 'condujisteis':",
+                options: ["2.ª pers. plural, 3.ª conjugación", "2.ª pers. singular, 2.ª conjugación", "3.ª pers. plural, 3.ª conjugación", "1.ª pers. plural, 1.ª conjugación"],
+                answer: 0,
+                exp: "Corresponde a 'vosotros' (2.ª persona del plural) y su infinitivo es 'conducir' (-ir, 3.ª conjugación)."
+            },
+
+            // APARTADO 8: El acento diacrítico
+            {
+                topicId: 8, cat: 'ortografia',
+                q: "Elige la oración donde las tildes diacríticas están usadas CORRECTAMENTE:",
+                options: ["A mí me gusta el té verde, pero a él no.", "A mi me gusta el te verde, pero a el no.", "A mí me gusta el te verde, pero a él no.", "A mi me gusta el té verde, pero a el no."],
+                answer: 0,
+                exp: "'Mí' (pronombre), 'té' (infusión) y 'él' (pronombre) llevan tilde diacrítica; 'el' (artículo) no."
+            },
+            {
+                topicId: 8, cat: 'ortografia',
+                q: "Completa: 'Quiero que me ______ un poco ______ tiempo para terminar.'",
+                options: ["de / mas", "dé / más", "dé / mas", "de / más"],
+                answer: 1,
+                exp: "'Dé' lleva tilde porque es del verbo 'dar' (diferente de la preposición 'de') y 'más' por ser adverbio de cantidad."
+            },
+
+            // APARTADO 9: Ortografía: la h, la g y la j
+            {
+                topicId: 9, cat: 'ortografia',
+                q: "¿Cuál de estas series de palabras con 'H' está escrita CORRECTAMENTE?",
+                options: ["Hielo, hueco, hierba, huérfano", "Ielo, ueco, ierba, uérfano", "Hielo, ueco, hierba, uérfano", "Ielo, hueco, ierba, huérfano"],
+                answer: 0,
+                exp: "Se escriben con 'h' todas las palabras que empiezan por los diptongos 'hie-' y 'hue-'."
+            },
+            {
+                topicId: 9, cat: 'ortografia',
+                q: "¿Cuál de estas palabras con 'g' o 'j' está escrita INCORRECTAMENTE?",
+                options: ["Geografía", "Conduge", "Proteger", "Tejer"],
+                answer: 1,
+                exp: "'Conduje' se escribe con 'j', porque los verbos que no tienen ni 'g' ni 'j' en su infinitivo (conducir) van con 'j'."
+            },
+            {
+                topicId: 9, cat: 'ortografia',
+                q: "Las palabras que empiezan por 'hum-' seguido de vocal (humano, húmedo, humor) se escriben:",
+                options: ["Siempre sin 'h'", "Siempre con 'h'", "Con 'h' solo si son adjetivos", "Con 'h' solo en plural"],
+                answer: 1,
+                exp: "Regla ortográfica: las palabras que comienzan por 'hum-' + vocal se escriben con 'h'."
+            },
+
+            // APARTADO 10: Las palabras homófonas
+            {
+                topicId: 10, cat: 'lexico',
+                q: "Elige la opción correcta: 'En la ______ del coche llevamos las maletas y en el prado pasta la ______.'",
+                options: ["vaca / baca", "baca / vaca", "baca / baca", "vaca / vaca"],
+                answer: 1,
+                exp: "'Baca' (con b) es el portaequipajes del coche; 'vaca' (con v) es el animal."
+            },
+            {
+                topicId: 10, cat: 'lexico',
+                q: "Completa con las homófonas adecuadas: '¡______ qué dolor! Creo que ______ una piedra en el zapato.'",
+                options: ["Hay / ¡Ay!", "¡Ay! / hay", "¡Ahí! / ay", "¡Ay! / ahí"],
+                answer: 1,
+                exp: "'¡Ay!' es una interjección de dolor, 'hay' es del verbo haber, y 'ahí' es un adverbio de lugar."
+            },
+
+            // APARTADO 11: La derivación, formación de adjetivos y sustantivos
+            {
+                topicId: 11, cat: 'lexico',
+                q: "¿Qué sufijo usamos para formar un sustantivo abstracto a partir del adjetivo 'amable'?",
+                options: ["-eza (amableza)", "-idad (amabilidad)", "-oso (amabloso)", "-ero (amablero)"],
+                answer: 1,
+                exp: "Añadiendo el sufijo '-idad' al adjetivo 'amable' formamos el sustantivo 'amabilidad'."
+            },
+            {
+                topicId: 11, cat: 'lexico',
+                q: "¿Cómo se forma un adjetivo derivado a partir del sustantivo 'peligro'?",
+                options: ["Peligrosidad", "Peligroso", "Peligrando", "Empeligrar"],
+                answer: 1,
+                exp: "Mediante el sufijo '-oso' formamos el adjetivo 'peligroso' a partir del sustantivo 'peligro'."
+            },
+
+            // APARTADO 12: Palabras con x / s
+            {
+                topicId: 12, cat: 'ortografia',
+                q: "¿Cuál de estas palabras se escribe con 'x'?",
+                options: ["Espléndido", "Estranjero", "Excursión", "Espontáneo"],
+                answer: 2,
+                exp: "'Excursión' empieza por el prefijo 'ex-' y se escribe con 'x'. 'Espléndido' y 'espontáneo' van con 's'."
+            },
+            {
+                topicId: 12, cat: 'ortografia',
+                q: "¿Qué regla se cumple en palabras como 'expresar', 'exprimir' o 'explicar'?",
+                options: ["Se escriben con 'x' las palabras que empiezan por 'expl-' o 'expr-'", "Se escriben con 's' siempre", "Solo llevan 'x' en singular", "Llevan 'x' si son verbos"],
+                answer: 0,
+                exp: "Las palabras que comienzan por los grupos 'expl-' y 'expr-' se escriben con 'x' (excepto 'esplendor' y sus derivados)."
+            },
+
+            // APARTADO 13: Signos de puntuación
+            {
+                topicId: 13, cat: 'ortografia',
+                q: "¿Qué signo de puntuación debemos usar antes de empezar una enumeración anunciada (ej. 'Compré tres cosas__ pan, leche y fruta')?",
+                options: ["Punto y coma (;)", "Dos puntos (:)", "Puntos suspensivos (...)", "Comillas (« »)"],
+                answer: 1,
+                exp: "Los dos puntos (:) se emplean para introducir una enumeración que ha sido anunciada previamente."
+            },
+            {
+                topicId: 13, cat: 'ortografia',
+                q: "¿Cuál de estas oraciones está puntuada CORRECTAMENTE?",
+                options: ["¿Cuándo vienes a mi casa?", "Cuándo vienes a mi casa?", "¿Cuándo vienes a mi casa?.", "Cuando vienes a mi casa?"],
+                answer: 0,
+                exp: "En castellano los signos de interrogación se escriben al principio (¿) y al final (?), y tras el cierre no se pone punto."
+            },
+
+            // APARTADO 14: Preposiciones y conjunciones
+            {
+                topicId: 14, cat: 'gramatica',
+                q: "¿Cuál de las siguientes series contiene SOLO preposiciones?",
+                options: ["A, ante, bajo, con, contra, de, desde", "Y, e, ni, pero, aunque, sino", "Aquí, allí, cerca, lejos", "Yo, tú, él, nosotros"],
+                answer: 0,
+                exp: "'A, ante, bajo, con, contra, de, desde...' forman parte de la lista oficial de preposiciones."
+            },
+            {
+                topicId: 14, cat: 'gramatica',
+                q: "En 'Quería ir al parque, pero empezó a llover', ¿qué clase de palabra es 'pero'?",
+                options: ["Preposición", "Conjunción adversativa", "Adverbio de negación", "Pronombre"],
+                answer: 1,
+                exp: "'Pero' es una conjunción adversativa que une dos oraciones expresando oposición o contraste."
+            },
+
+            // APARTADO 15: Los medios de comunicación. Partes de una noticia. Cómo redactar una noticia.
+            {
+                topicId: 15, cat: 'lexico',
+                q: "¿Cuáles son las tres partes principales de la estructura de una noticia?",
+                options: ["Inicio, nudo y desenlace", "Titular, entradilla (o lead) y cuerpo de la noticia", "Saludo, cuerpo y despedida", "Título, estrofa y moraleja"],
+                answer: 1,
+                exp: "Una noticia se estructura en: Titular (resume el tema), Entradilla (datos esenciales) y Cuerpo (desarrollo)."
+            },
+            {
+                topicId: 15, cat: 'lexico',
+                q: "¿A qué preguntas básicas debe responder el primer párrafo o entradilla de una noticia?",
+                options: ["¿Qué ha ocurrido, quién, cuándo, dónde, cómo y por qué?", "¿Cuánto cuesta el periódico y quién lo imprime?", "¿Qué opina el periodista sobre el tema?", "Solo a ¿cuándo y dónde?"],
+                answer: 0,
+                exp: "Para redactar una buena noticia de forma objetiva hay que responder a las 6 preguntas clave (6W)."
+            },
+            {
+                topicId: 15, cat: 'lexico',
+                q: "¿Cómo debe ser el lenguaje al redactar una noticia periodística?",
+                options: ["Subjetivo, expresando los sentimientos del autor", "Objetivo, claro, veraz y en 3.ª persona", "En verso y con muchas metáforas", "Inventado para llamar la atención"],
+                answer: 1,
+                exp: "Una noticia debe contar hechos reales con objetividad, sin que el periodista dé su opinión personal."
+            },
+
+            // APARTADO 16: El nombre o sustantivo: clases, género y número
+            {
+                topicId: 16, cat: 'gramatica',
+                q: "¿De qué clase son los sustantivos 'flota', 'archipiélago' y 'rebaño'?",
+                options: ["Individuales y abstractos", "Comunes, concretos y colectivos", "Propios y colectivos", "Abstractos e incontables"],
+                answer: 1,
+                exp: "Son sustantivos colectivos porque, estando en singular, nombran a un conjunto de seres u objetos de la misma clase."
+            },
+            {
+                topicId: 16, cat: 'gramatica',
+                q: "¿Cuál de estas parejas contiene SOLO sustantivos ABSTRACTOS?",
+                options: ["Mesa y silla", "Alegría y libertad", "Perro y bosque", "Madrid y Ebro"],
+                answer: 1,
+                exp: "'Alegría' y 'libertad' nombran sentimientos o ideas que no se pueden percibir por los sentidos."
+            },
+            {
+                topicId: 16, cat: 'gramatica',
+                q: "¿Cómo se llaman los sustantivos que tienen la misma forma para el masculino y el femenino y cambian solo el artículo (ej. 'el artista / la artista')?",
+                options: ["Sustantivos epicenos", "Sustantivos comunes en cuanto al género", "Sustantivos heterónimos", "Sustantivos invariables en número"],
+                answer: 1,
+                exp: "Los sustantivos comunes en cuanto al género mantienen la misma palabra y diferencian el sexo mediante el determinante (el/la)."
+            },
+
+            // APARTADO 17: El adjetivo: grado, género y número
+            {
+                topicId: 17, cat: 'gramatica',
+                q: "En la oración 'Este examen es más fácil que el anterior', ¿en qué grado está el adjetivo 'fácil'?",
+                options: ["Grado positivo", "Grado comparativo de superioridad", "Grado superlativo absoluto", "Grado comparativo de igualdad"],
+                answer: 1,
+                exp: "La estructura 'más + adjetivo + que' expresa el grado comparativo de superioridad."
+            },
+            {
+                topicId: 17, cat: 'gramatica',
+                q: "¿Cuál es el grado SUPERLATIVO ABSOLUTO del adjetivo 'alto'?",
+                options: ["Más alto que", "Tan alto como", "Altísimo / Muy alto", "El más alto de todos"],
+                answer: 2,
+                exp: "El superlativo absoluto expresa la cualidad en su grado máximo sin comparar, usando 'muy' o el sufijo '-ísimo'."
+            },
+            {
+                topicId: 17, cat: 'gramatica',
+                q: "¿Cuál de estos adjetivos tiene UNA SOLA TERMINACIÓN para el masculino y el femenino?",
+                options: ["Guapo / guapa", "Inteligente (niño inteligente / niña inteligente)", "Alto / alta", "Simpático / simpática"],
+                answer: 1,
+                exp: "'Inteligente' (como 'azul', 'feliz' o 'grande') es un adjetivo de una terminación: no cambia de género."
+            },
+
+            // APARTADO 18: La descripción
+            {
+                topicId: 18, cat: 'lexico',
+                q: "¿Cómo se llama la descripción de una persona en la que se detallan tanto sus rasgos físicos como su carácter?",
+                options: ["Paisaje", "Retrato", "Definición de diccionario", "Noticia"],
+                answer: 1,
+                exp: "El retrato combina la descripción física (prosopografía) y la descripción del carácter o forma de ser (etopeya)."
+            },
+            {
+                topicId: 18, cat: 'lexico',
+                q: "¿Qué tipo de palabras abundan especialmente en los textos descriptivos para expresar cualidades?",
+                options: ["Verbos en imperativo", "Adjetivos calificativos", "Interjecciones", "Conjunciones"],
+                answer: 1,
+                exp: "Para describir cómo es un objeto, lugar o persona se emplean muchos adjetivos calificativos y comparaciones."
+            },
+
+            // APARTADO 19: Sinónimos y antónimos
+            {
+                topicId: 19, cat: 'lexico',
+                q: "¿Qué par de palabras son ANTÓNIMOS?",
+                options: ["Valiente y cobarde", "Alegre y contento", "Comenzar y empezar", "Rápido y veloz"],
+                answer: 0,
+                exp: "Los antónimos son palabras que tienen significados opuestos o contrarios, como 'valiente' y 'cobarde'."
+            },
+            {
+                topicId: 19, cat: 'lexico',
+                q: "¿Cuál de estas palabras es un SINÓNIMO de 'efímero' o 'breve'?",
+                options: ["Eterno", "Pasajero / Corto", "Infinito", "Largo"],
+                answer: 1,
+                exp: "Los sinónimos son palabras que tienen un significado igual o muy parecido."
+            },
+
+            // APARTADO 20: Tipos de oraciones
+            {
+                topicId: 20, cat: 'gramatica',
+                q: "Según la actitud del hablante, ¿qué tipo de oración es '¡Recoge tu habitación ahora mismo!'?",
+                options: ["Enunciativa negativa", "Exhortativa (o imperativa)", "Dubitativa", "Desiderativa"],
+                answer: 1,
+                exp: "Las oraciones exhortativas sirven para dar una orden, consejo o prohibición."
+            },
+            {
+                topicId: 20, cat: 'gramatica',
+                q: "¿Qué clase de oración es 'Ojalá mañana haga buen tiempo'?",
+                options: ["Desiderativa", "Dubitativa", "Interrogativa directa", "Enunciativa afirmativa"],
+                answer: 0,
+                exp: "Las oraciones desiderativas expresan un deseo (suelen empezar por 'ojalá', 'que...')."
+            },
+
+            // APARTADO 21: Los determinantes y sus tipos
+            {
+                topicId: 21, cat: 'gramatica',
+                q: "En 'Aquellos tres amigos míos trajeron varios juegos', ¿qué determinantes aparecen?",
+                options: ["Aquellos (demostrativo), tres (numeral), varios (indefinido)", "Amigos (sustantivo), juegos (sustantivo)", "Trajeron (verbo)", "Míos (adverbio)"],
+                answer: 0,
+                exp: "'Aquellos' indica distancia (demostrativo), 'tres' cantidad exacta (numeral cardinal) y 'varios' cantidad imprecisa (indefinido)."
+            },
+            {
+                topicId: 21, cat: 'gramatica',
+                q: "¿Cuál es la diferencia entre un determinante numeral CARDINAL y uno ORDINAL?",
+                options: ["El cardinal indica orden (primero) y el ordinal cantidad (uno)", "El cardinal indica cantidad exacta (dos, diez) y el ordinal orden (segundo, décimo)", "No hay diferencia", "Los ordinales son verbos"],
+                answer: 1,
+                exp: "Cardinales: uno, dos, tres... Ordinales: primero, segundo, tercero..."
+            },
+
+            // APARTADO 22: Palabras polisémicas
+            {
+                topicId: 22, cat: 'lexico',
+                q: "¿Por qué decimos que 'banco', 'planta' y 'ratón' son palabras POLISÉMICAS?",
+                options: ["Porque tienen varios significados distintos", "Porque tienen más de cuatro sílabas", "Porque no tienen plural", "Porque proceden del inglés"],
+                answer: 0,
+                exp: "Polisémica significa 'muchos significados' (ej. 'banco' de sentarse, de dinero o de peces)."
+            },
+            {
+                topicId: 22, cat: 'lexico',
+                q: "¿Cómo aparecen los distintos significados de una palabra polisémica en el diccionario?",
+                options: ["En una sola entrada, numerados (1, 2, 3...) como acepciones", "En libros diferentes", "No aparecen en el diccionario", "Solo aparece el primer significado"],
+                answer: 0,
+                exp: "Cada uno de los significados de una palabra polisémica se llama 'acepción' y va numerado dentro de la misma entrada."
+            },
+
+            // APARTADO 23: Familias de palabras
+            {
+                topicId: 23, cat: 'lexico',
+                q: "¿Cuál es la palabra PRIMITIVA de la familia: 'panadero, panadería, empanada, panecillo'?",
+                options: ["Pan", "Pana", "Empanar", "Panadería"],
+                answer: 0,
+                exp: "Todas comparten el mismo lexema o raíz ('pan-'), que es la palabra primitiva de la que derivan las demás."
+            },
+            {
+                topicId: 23, cat: 'lexico',
+                q: "Señala la palabra INTRUSA que NO pertenece a la familia de 'flor':",
+                options: ["Floristería", "Florecer", "Flotador", "Floral"],
+                answer: 2,
+                exp: "'Flotador' pertenece a la familia de 'flotar', mientras que las demás derivan de 'flor'."
+            },
+
+            // APARTADO 24: Categorías gramaticales
+            {
+                topicId: 24, cat: 'gramatica',
+                q: "Identifica la categoría gramatical de cada palabra en 'El perro negro corre por el campo':",
+                options: ["El (det.), perro (sust.), negro (adj.), corre (verbo), por (prep.)", "El (pron.), perro (adj.), negro (sust.), corre (adv.), por (conj.)", "Todas son sustantivos", "Negro (verbo), corre (adjetivo)"],
+                answer: 0,
+                exp: "'El' es determinante artículo, 'perro' sustantivo, 'negro' adjetivo, 'corre' verbo y 'por' preposición."
+            },
+            {
+                topicId: 24, cat: 'gramatica',
+                q: "¿Cuál de estas categorías gramaticales es INVARIABLE (no cambia de género, número ni persona)?",
+                options: ["El sustantivo", "El adjetivo", "La preposición", "El determinante"],
+                answer: 2,
+                exp: "Las preposiciones (a, ante, bajo, con, de, desde, en, para, por...) son palabras invariables."
+            },
+
+            // APARTADO 25: El anuncio: elementos y finalidad
+            {
+                topicId: 25, cat: 'lexico',
+                q: "¿Cuál es la finalidad principal de un anuncio publicitario?",
+                options: ["Contar un cuento de miedo", "Convencer o persuadir al público para que compre un producto o adopte una conducta", "Explicar las reglas de ortografía", "Dar el pronóstico del tiempo"],
+                answer: 1,
+                exp: "La publicidad busca persuadir al receptor (ya sea un anuncio comercial o una campaña social de concienciación)."
+            },
+            {
+                topicId: 25, cat: 'lexico',
+                q: "¿Cómo se llama la frase breve, pegadiza y fácil de recordar que resume el mensaje de un anuncio?",
+                options: ["El eslogan", "La entradilla", "El predicado", "El índice"],
+                answer: 0,
+                exp: "El eslogan es el lema breve y llamativo que acompaña a la imagen y a la marca en un anuncio."
+            }
+        ];
+
+        /* ==========================================================================
+           3. ESTADO DEL JUEGO Y ESTRUCTURA DEL TABLERO
+           ========================================================================== */
+        const TOTAL_SPACES = 20;
+        // Definición de las 20 casillas del anillo circular con las 4 categorías
+        const BOARD_LAYOUT = [
+            { index: 0,  cat: 'ortografia', isWedge: true },  // Arriba (0°)
+            { index: 1,  cat: 'verbo',      isWedge: false },
+            { index: 2,  cat: 'gramatica',  isWedge: false },
+            { index: 3,  cat: 'comodin',    isWedge: false },
+            { index: 4,  cat: 'lexico',     isWedge: false },
+            { index: 5,  cat: 'verbo',      isWedge: true },  // Derecha (90°)
+            { index: 6,  cat: 'gramatica',  isWedge: false },
+            { index: 7,  cat: 'lexico',     isWedge: false },
+            { index: 8,  cat: 'comodin',    isWedge: false },
+            { index: 9,  cat: 'ortografia', isWedge: false },
+            { index: 10, cat: 'gramatica',  isWedge: true },  // Abajo (180°)
+            { index: 11, cat: 'lexico',     isWedge: false },
+            { index: 12, cat: 'ortografia', isWedge: false },
+            { index: 13, cat: 'comodin',    isWedge: false },
+            { index: 14, cat: 'verbo',      isWedge: false },
+            { index: 15, cat: 'lexico',     isWedge: true },  // Izquierda (270°)
+            { index: 16, cat: 'ortografia', isWedge: false },
+            { index: 17, cat: 'verbo',      isWedge: false },
+            { index: 18, cat: 'comodin',    isWedge: false },
+            { index: 19, cat: 'gramatica',  isWedge: false }
+        ];
+
+        let gameState = {
+            teamCount: 2,
+            teams: [],
+            currentTeamIdx: 0,
+            phase: 'ROLL', // 'ROLL', 'MOVE', 'QUESTION'
+            diceValue: 0,
+            validMoves: [],
+            currentQuestion: null,
+            currentSpace: null,
+            usedQuestions: [],
+            selectedTopics: TOPICS_LIST.map(t => t.id),
+            soundEnabled: true
+        };
+
+        /* ==========================================================================
+           4. SINTETIZADOR DE AUDIO (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
+           ========================================================================== */
+        let audioCtx = null;
+
+        function playTone(freq, type, duration, delay = 0) {
+            if (!gameState.soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) audioCtx = new AudioContextClass();
+                }
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) { console.log("Audio no disponible"); }
+        }
+
+        const SFX = {
+            dice: () => { playTone(300, 'triangle', 0.08, 0); playTone(450, 'triangle', 0.08, 0.08); },
+            move: () => playTone(520, 'sine', 0.12),
+            correct: () => { playTone(523.25, 'sine', 0.15, 0); playTone(659.25, 'sine', 0.15, 0.12); playTone(783.99, 'sine', 0.3, 0.24); },
+            wrong: () => { playTone(300, 'sawtooth', 0.2, 0); playTone(220, 'sawtooth', 0.35, 0.18); },
+            wedge: () => {
+                [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => playTone(f, 'triangle', 0.2, i * 0.1));
+            },
+            win: () => {
+                [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50].forEach((f, i) => playTone(f, 'square', 0.2, i * 0.12));
+            }
+        };
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            icon.className = gameState.soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-rose-500';
+        }
+
+        /* ==========================================================================
+           5. LÓGICA DE CONFIGURACIÓN INICIAL
+           ========================================================================== */
+        function renderTopicsFilter() {
+            const grid = document.getElementById('topics-filter-grid');
+            const countSpan = document.getElementById('selected-topics-count');
+            if (countSpan) countSpan.innerText = gameState.selectedTopics.length;
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            TOPICS_LIST.forEach(topic => {
+                const checked = gameState.selectedTopics.includes(topic.id) ? 'checked' : '';
+                grid.innerHTML += `
+                    <label class="flex items-start gap-2 p-1.5 rounded-lg hover:bg-white cursor-pointer transition">
+                        <input type="checkbox" value="${topic.id}" onchange="toggleTopic(${topic.id})" ${checked}
+                            class="mt-0.5 rounded text-indigo-600 focus:ring-indigo-500">
+                        <span class="font-semibold text-slate-700 leading-tight">${topic.title}</span>
+                    </label>
+                `;
+            });
+        }
+
+        function toggleTopic(id) {
+            if (gameState.selectedTopics.includes(id)) {
+                gameState.selectedTopics = gameState.selectedTopics.filter(t => t !== id);
+            } else {
+                gameState.selectedTopics.push(id);
+            }
+            const countSpan = document.getElementById('selected-topics-count');
+            if (countSpan) countSpan.innerText = gameState.selectedTopics.length;
+        }
+
+        function toggleAllTopics() {
+            if (gameState.selectedTopics.length === TOPICS_LIST.length) {
+                gameState.selectedTopics = [];
+            } else {
+                gameState.selectedTopics = TOPICS_LIST.map(t => t.id);
+            }
+            renderTopicsFilter();
+        }
+
+        function setTeamCount(count) {
+            gameState.teamCount = count;
+            // Actualizar botones
+            [2, 3, 4].forEach(n => {
+                const btn = document.getElementById(`count-${n}`);
+                if (n === count) {
+                    btn.className = 'count-btn py-3 rounded-2xl font-bold text-lg border-2 border-indigo-600 bg-indigo-50 text-indigo-700 transition shadow-sm';
+                } else {
+                    btn.className = 'count-btn py-3 rounded-2xl font-bold text-lg border-2 border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+                }
+            });
+
+            // Renderizar inputs de nombres
+            const list = document.getElementById('teams-setup-list');
+            list.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const preset = TEAM_PRESETS[i];
+                list.innerHTML += `
+                    <div class="flex items-center gap-3 p-3 rounded-2xl border-2 ${preset.border} ${preset.light}">
+                        <div class="w-10 h-10 rounded-xl ${preset.bg} text-white flex items-center justify-center font-bold shadow-sm shrink-0">
+                            ${i + 1}
+                        </div>
+                        <input type="text" id="team-name-${i}" value="${preset.name}" maxlength="18"
+                            class="w-full bg-white px-3.5 py-2 rounded-xl border border-slate-200 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            placeholder="Nombre del equipo ${i + 1}">
+                    </div>
+                `;
+            }
+        }
+
+        function startGame() {
+            // Si el usuario desmarcó todos los temas, reactivamos todos por seguridad
+            if (gameState.selectedTopics.length === 0) {
+                gameState.selectedTopics = TOPICS_LIST.map(t => t.id);
+            }
+
+            gameState.teams = [];
+            for (let i = 0; i < gameState.teamCount; i++) {
+                const inputVal = document.getElementById(`team-name-${i}`).value.trim();
+                const preset = TEAM_PRESETS[i];
+                gameState.teams.push({
+                    id: i,
+                    name: inputVal || preset.name,
+                    preset: preset,
+                    position: 0, // Empiezan en la casilla 0
+                    wedges: {
+                        ortografia: false,
+                        verbo: false,
+                        gramatica: false,
+                        lexico: false
+                    }
+                });
+            }
+
+            gameState.currentTeamIdx = 0;
+            gameState.phase = 'ROLL';
+            gameState.usedQuestions = [];
+
+            // Cambiar pantallas
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('btn-reset').classList.remove('hidden');
+
+            renderBoard();
+            updateUI();
+        }
+
+        /* ==========================================================================
+           6. RENDERIZADO DEL TABLERO Y MARCADORES
+           ========================================================================== */
+        function renderBoard() {
+            const container = document.getElementById('board-spaces');
+            container.innerHTML = '';
+
+            const radiusPercent = 43; // Radio del círculo en %
+
+            BOARD_LAYOUT.forEach((space, idx) => {
+                // Calcular ángulo (empezando arriba a -90 grados)
+                const angleDeg = (idx * (360 / TOTAL_SPACES)) - 90;
+                const angleRad = angleDeg * (Math.PI / 180);
+
+                const x = 50 + radiusPercent * Math.cos(angleRad);
+                const y = 50 + radiusPercent * Math.sin(angleRad);
+
+                const cat = CATEGORIES[space.cat];
+                const el = document.createElement('div');
+                el.id = `space-${idx}`;
+                el.className = `board-space ${cat.bgClass} ${space.isWedge ? 'wedge-space' : ''}`;
+                el.style.left = `${x}%`;
+                el.style.top = `${y}%`;
+                el.title = `${cat.name} ${space.isWedge ? '(Casilla de Quesito)' : ''}`;
+
+                if (space.isWedge) {
+                    el.innerHTML = `<i class="fa-solid fa-star text-white text-base sm:text-lg drop-shadow"></i>`;
+                } else {
+                    el.innerHTML = `<i class="fa-solid ${cat.icon} text-xs sm:text-sm opacity-90"></i>`;
+                }
+
+                el.onclick = () => handleSpaceClick(idx);
+                container.appendChild(el);
+            });
+
+            renderTokens();
+        }
+
+        function renderTokens() {
+            const container = document.getElementById('board-tokens');
+            container.innerHTML = '';
+            const radiusPercent = 43;
+
+            // Agrupar equipos por casilla para evitar que se tapen completamente
+            const spaceOccupants = {};
+            gameState.teams.forEach(t => {
+                if (!spaceOccupants[t.position]) spaceOccupants[t.position] = [];
+                spaceOccupants[t.position].push(t);
+            });
+
+            gameState.teams.forEach((team) => {
+                const idx = team.position;
+                const angleDeg = (idx * (360 / TOTAL_SPACES)) - 90;
+                const angleRad = angleDeg * (Math.PI / 180);
+
+                let x = 50 + radiusPercent * Math.cos(angleRad);
+                let y = 50 + radiusPercent * Math.sin(angleRad);
+
+                // Desplazamiento si hay varios equipos en la misma casilla
+                const occupants = spaceOccupants[idx];
+                if (occupants.length > 1) {
+                    const posInGroup = occupants.indexOf(team);
+                    const offsets = [
+                        [-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]
+                    ];
+                    x += offsets[posInGroup][0];
+                    y += offsets[posInGroup][1];
+                }
+
+                const token = document.createElement('div');
+                token.className = `team-token ${team.preset.bg}`;
+                token.style.left = `${x}%`;
+                token.style.top = `${y}%`;
+                token.style.transform = 'translate(-50%, -50%)';
+                token.innerText = team.id + 1;
+                token.title = team.name;
+
+                // Resaltar ficha del equipo activo
+                if (team.id === gameState.currentTeamIdx) {
+                    token.style.width = '28px';
+                    token.style.height = '28px';
+                    token.style.zIndex = '35';
+                    token.style.boxShadow = '0 0 0 3px #1e293b, 0 4px 8px rgba(0,0,0,0.5)';
+                }
+
+                container.appendChild(token);
+            });
+        }
+
+        function createWedgePieSVG(wedges) {
+            // Dibuja un círculo dividido en 4 quesitos (arriba-izq, arriba-der, abajo-der, abajo-izq)
+            const cOrt = wedges.ortografia ? CATEGORIES.ortografia.color : '#e2e8f0';
+            const cVer = wedges.verbo ? CATEGORIES.verbo.color : '#e2e8f0';
+            const cGra = wedges.gramatica ? CATEGORIES.gramatica.color : '#e2e8f0';
+            const cLex = wedges.lexico ? CATEGORIES.lexico.color : '#e2e8f0';
+
+            return `
+                <svg viewBox="0 0 100 100" class="w-14 h-14 wedge-svg drop-shadow-sm">
+                    <circle cx="50" cy="50" r="48" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+                    <!-- Quesito 1: Ortografía (Arriba-Izquierda) -->
+                    <path d="M50,50 L50,6 A44,44 0 0,0 6,50 Z" fill="${cOrt}" stroke="#fff" stroke-width="2"/>
+                    <!-- Quesito 2: El Verbo (Arriba-Derecha) -->
+                    <path d="M50,50 L94,50 A44,44 0 0,0 50,6 Z" fill="${cVer}" stroke="#fff" stroke-width="2"/>
+                    <!-- Quesito 3: Gramática (Abajo-Derecha) -->
+                    <path d="M50,50 L50,94 A44,44 0 0,0 94,50 Z" fill="${cGra}" stroke="#fff" stroke-width="2"/>
+                    <!-- Quesito 4: Léxico y Comunicación (Abajo-Izquierda) -->
+                    <path d="M50,50 L6,50 A44,44 0 0,0 50,94 Z" fill="${cLex}" stroke="#fff" stroke-width="2"/>
+                    <circle cx="50" cy="50" r="8" fill="#ffffff"/>
+                </svg>
+            `;
+        }
+
+        function updateUI() {
+            const currentTeam = gameState.teams[gameState.currentTeamIdx];
+
+            // 1. Actualizar Banner de Turno
+            const banner = document.getElementById('turn-banner');
+            banner.className = `mb-4 px-6 py-2.5 rounded-full bg-white shadow-md border-2 ${currentTeam.preset.border} flex items-center gap-3 transition-all`;
+            document.getElementById('turn-color-dot').className = `w-4 h-4 rounded-full ${currentTeam.preset.bg}`;
+            document.getElementById('turn-text').innerText = `Turno: ${currentTeam.name}`;
+
+            // 2. Actualizar Marcadores
+            const scoreboard = document.getElementById('scoreboard');
+            scoreboard.innerHTML = '';
+
+            gameState.teams.forEach((team, idx) => {
+                const isTurn = idx === gameState.currentTeamIdx;
+                const wedgeCount = Object.values(team.wedges).filter(Boolean).length;
+
+                scoreboard.innerHTML += `
+                    <div class="bg-white rounded-2xl p-4 shadow-sm border-2 transition-all flex items-center justify-between gap-3 ${isTurn ? team.preset.border + ' ring-4 ring-indigo-500/10 scale-[1.02]' : 'border-slate-100 opacity-85'}">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl ${team.preset.bg} text-white font-display font-bold text-lg flex items-center justify-center shadow-sm">
+                                ${idx + 1}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-bold text-slate-800 text-base">${team.name}</h3>
+                                    ${isTurn ? '<span class="text-[10px] uppercase font-extrabold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Jugando</span>' : ''}
+                                </div>
+                                <p class="text-xs font-semibold text-slate-500 mt-0.5">
+                                    Quesitos: <strong class="text-slate-700">${wedgeCount} / 4</strong>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="shrink-0" title="Quesitos conseguidos">
+                            ${createWedgePieSVG(team.wedges)}
+                        </div>
+                    </div>
+                `;
+            });
+
+            // 3. Actualizar Estado del Dado e Instrucciones
+            const diceBtn = document.getElementById('dice-btn');
+            const instruction = document.getElementById('action-instruction');
+
+            if (gameState.phase === 'ROLL') {
+                diceBtn.disabled = false;
+                diceBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                document.getElementById('dice-icon').className = 'fa-solid fa-dice text-indigo-600';
+                instruction.innerText = '¡Tira el dado para avanzar!';
+                instruction.className = 'text-xs sm:text-sm font-bold text-indigo-600 leading-snug';
+            } else if (gameState.phase === 'MOVE') {
+                diceBtn.disabled = true;
+                diceBtn.classList.add('opacity-60', 'cursor-not-allowed');
+                instruction.innerText = `Has sacado un ${gameState.diceValue}. ¡Elige una casilla parpadeante!`;
+                instruction.className = 'text-xs sm:text-sm font-bold text-amber-600 leading-snug';
+            }
+
+            // Resaltar casillas válidas
+            document.querySelectorAll('.board-space').forEach(el => el.classList.remove('valid-move'));
+            if (gameState.phase === 'MOVE') {
+                gameState.validMoves.forEach(pos => {
+                    const el = document.getElementById(`space-${pos}`);
+                    if (el) el.classList.add('valid-move');
+                });
+            }
+
+            renderTokens();
+        }
+
+        /* ==========================================================================
+           7. MECÁNICAS DE JUEGO: DADO, MOVIMIENTO Y PREGUNTAS
+           ========================================================================== */
+        const DICE_ICONS = [
+            '', 'fa-dice-one', 'fa-dice-two', 'fa-dice-three', 'fa-dice-four', 'fa-dice-five', 'fa-dice-six'
+        ];
+
+        function rollDice() {
+            if (gameState.phase !== 'ROLL') return;
+
+            const diceBtn = document.getElementById('dice-btn');
+            const diceIcon = document.getElementById('dice-icon');
+            diceBtn.disabled = true;
+            diceBtn.classList.add('dice-rolling');
+
+            let rolls = 0;
+            const interval = setInterval(() => {
+                const tempVal = Math.floor(Math.random() * 6) + 1;
+                diceIcon.className = `fa-solid ${DICE_ICONS[tempVal]} text-indigo-600`;
+                SFX.dice();
+                rolls++;
+
+                if (rolls >= 8) {
+                    clearInterval(interval);
+                    diceBtn.classList.remove('dice-rolling');
+
+                    const finalVal = Math.floor(Math.random() * 6) + 1;
+                    gameState.diceValue = finalVal;
+                    diceIcon.className = `fa-solid ${DICE_ICONS[finalVal]} text-slate-800`;
+
+                    // Calcular las dos posibles casillas destino (sentido horario y antihorario)
+                    const currentPos = gameState.teams[gameState.currentTeamIdx].position;
+                    const forwardPos = (currentPos + finalVal) % TOTAL_SPACES;
+                    const backwardPos = (currentPos - finalVal + TOTAL_SPACES) % TOTAL_SPACES;
+
+                    gameState.validMoves = forwardPos === backwardPos ? [forwardPos] : [forwardPos, backwardPos];
+                    gameState.phase = 'MOVE';
+                    updateUI();
+                }
+            }, 70);
+        }
+
+        function handleSpaceClick(spaceIdx) {
+            if (gameState.phase !== 'MOVE') return;
+            if (!gameState.validMoves.includes(spaceIdx)) return;
+
+            SFX.move();
+            const team = gameState.teams[gameState.currentTeamIdx];
+            team.position = spaceIdx;
+            gameState.validMoves = [];
+
+            const space = BOARD_LAYOUT[spaceIdx];
+            gameState.currentSpace = space;
+
+            // Si cae en casilla Comodín
+            if (space.cat === 'comodin') {
+                gameState.phase = 'ROLL';
+                updateUI();
+                const instruction = document.getElementById('action-instruction');
+                instruction.innerText = '✨ ¡Comodín! Volvéis a tirar el dado.';
+                instruction.className = 'text-xs sm:text-sm font-bold text-pink-600 leading-snug';
+                SFX.wedge();
+                return;
+            }
+
+            // Abrir pregunta de la categoría correspondiente
+            gameState.phase = 'QUESTION';
+            updateUI();
+            setTimeout(() => openQuestionModal(space), 350);
+        }
+
+        function getRandomQuestion(categoryKey) {
+            // Filtrar preguntas de esa categoría y de los apartados seleccionados
+            let pool = ALL_QUESTIONS.filter(q => q.cat === categoryKey && gameState.selectedTopics.includes(q.topicId));
+            
+            // Si no hay preguntas en los temas filtrados para esta categoría, usar todas las de esa categoría
+            if (pool.length === 0) {
+                pool = ALL_QUESTIONS.filter(q => q.cat === categoryKey);
+            }
+
+            // Evitar repetir preguntas recientes
+            let available = pool.filter(q => !gameState.usedQuestions.includes(q));
+            if (available.length === 0) {
+                // Limpiar historial de esta categoría
+                gameState.usedQuestions = gameState.usedQuestions.filter(q => q.cat !== categoryKey);
+                available = pool;
+            }
+
+            const chosen = available[Math.floor(Math.random() * available.length)];
+            gameState.usedQuestions.push(chosen);
+            return chosen;
+        }
+
+        let currentShuffledAnswerIdx = 0;
+
+        function openQuestionModal(space) {
+            const cat = CATEGORIES[space.cat];
+            const team = gameState.teams[gameState.currentTeamIdx];
+            const qObj = getRandomQuestion(space.cat);
+            const topicInfo = TOPICS_LIST.find(t => t.id === qObj.topicId);
+            gameState.currentQuestion = qObj;
+
+            // Configurar cabecera del modal
+            const header = document.getElementById('q-header');
+            header.className = `p-5 text-white flex items-center justify-between gap-2 ${cat.bgClass}`;
+            document.getElementById('q-icon').className = `fa-solid ${cat.icon} text-xl`;
+            document.getElementById('q-category').innerText = cat.name;
+            document.getElementById('q-topic-label').innerText = topicInfo ? topicInfo.title : '';
+            document.getElementById('q-team-badge').innerText = team.name;
+
+            // Mostrar insignia si es casilla de quesito
+            const wedgeBadge = document.getElementById('q-wedge-badge');
+            if (space.isWedge) {
+                wedgeBadge.classList.remove('hidden');
+            } else {
+                wedgeBadge.classList.add('hidden');
+            }
+
+            // Texto de la pregunta
+            document.getElementById('q-text').innerText = qObj.q;
+
+            // Ocultar feedback previo
+            document.getElementById('q-feedback').classList.add('hidden');
+
+            // Mezclar opciones aleatoriamente para que la respuesta correcta no caiga siempre en la misma letra
+            const mappedOptions = qObj.options.map((text, idx) => ({
+                text,
+                isCorrect: idx === qObj.answer
+            }));
+            for (let i = mappedOptions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [mappedOptions[i], mappedOptions[j]] = [mappedOptions[j], mappedOptions[i]];
+            }
+            currentShuffledAnswerIdx = mappedOptions.findIndex(o => o.isCorrect);
+
+            // Renderizar opciones
+            const optionsContainer = document.getElementById('q-options');
+            optionsContainer.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            mappedOptions.forEach((optObj, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'q-option-btn w-full text-left p-4 rounded-2xl border-2 border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 font-bold text-slate-700 transition flex items-center gap-3';
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center font-display shrink-0">${letters[idx]}</span>
+                    <span>${optObj.text}</span>
+                `;
+                btn.onclick = () => checkAnswer(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+
+            document.getElementById('question-modal').classList.remove('hidden');
+        }
+
+        let lastAnswerCorrect = false;
+
+        function checkAnswer(selectedIdx, btnElement) {
+            const qObj = gameState.currentQuestion;
+            const isCorrect = selectedIdx === currentShuffledAnswerIdx;
+            lastAnswerCorrect = isCorrect;
+
+            // Deshabilitar todos los botones de opción
+            const allBtns = document.querySelectorAll('.q-option-btn');
+            allBtns.forEach((b, i) => {
+                b.disabled = true;
+                b.classList.remove('hover:border-indigo-500', 'hover:bg-indigo-50');
+                if (i === currentShuffledAnswerIdx) {
+                    b.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                    b.querySelector('span').classList.add('bg-emerald-500', 'text-white');
+                } else if (i === selectedIdx && !isCorrect) {
+                    b.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                    b.querySelector('span').classList.add('bg-rose-500', 'text-white');
+                } else {
+                    b.classList.add('opacity-50');
+                }
+            });
+
+            // Mostrar caja de retroalimentación
+            const fbBox = document.getElementById('q-feedback');
+            const fbIcon = document.getElementById('q-feedback-icon');
+            const fbTitle = document.getElementById('q-feedback-title');
+            const fbText = document.getElementById('q-feedback-text');
+
+            fbBox.classList.remove('hidden', 'border-emerald-200', 'bg-emerald-50', 'border-rose-200', 'bg-rose-50');
+
+            if (isCorrect) {
+                const team = gameState.teams[gameState.currentTeamIdx];
+                const space = gameState.currentSpace;
+                let gotNewWedge = false;
+
+                if (space.isWedge && !team.wedges[space.cat]) {
+                    team.wedges[space.cat] = true;
+                    gotNewWedge = true;
+                    SFX.wedge();
+                } else {
+                    SFX.correct();
+                }
+
+                fbBox.classList.add('border-emerald-300', 'bg-emerald-50', 'text-emerald-900');
+                fbIcon.className = 'fa-solid fa-circle-check text-2xl text-emerald-600 mt-0.5';
+                fbTitle.innerText = gotNewWedge
+                    ? `🎉 ¡ENHORABUENA! ¡Habéis ganado el quesito de ${CATEGORIES[space.cat].short}!`
+                    : '✅ ¡Respuesta Correcta! Seguís tirando.';
+                fbText.innerText = qObj.exp;
+            } else {
+                SFX.wrong();
+                fbBox.classList.add('border-rose-300', 'bg-rose-50', 'text-rose-900');
+                fbIcon.className = 'fa-solid fa-circle-xmark text-2xl text-rose-600 mt-0.5';
+                fbTitle.innerText = '❌ ¡Oh, qué pena! Turno para el siguiente equipo.';
+                fbText.innerText = qObj.exp;
+            }
+        }
+
+        function closeQuestionModal() {
+            document.getElementById('question-modal').classList.add('hidden');
+            const team = gameState.teams[gameState.currentTeamIdx];
+
+            // Comprobar si el equipo actual ha ganado (4 quesitos)
+            const totalWedges = Object.values(team.wedges).filter(Boolean).length;
+            if (totalWedges === 4) {
+                triggerVictory(team);
+                return;
+            }
+
+            // Si falló, pasar al siguiente equipo; si acertó, mantiene el turno
+            if (!lastAnswerCorrect) {
+                gameState.currentTeamIdx = (gameState.currentTeamIdx + 1) % gameState.teams.length;
+            }
+
+            gameState.phase = 'ROLL';
+            updateUI();
+        }
+
+        /* ==========================================================================
+           8. VICTORIA, MODALES AUXILIARES Y REINICIO
+           ========================================================================== */
+        function triggerVictory(winnerTeam) {
+            updateUI();
+            SFX.win();
+            document.getElementById('winner-name').innerText = winnerTeam.name;
+            document.getElementById('winner-name').className = `text-3xl font-extrabold mb-4 ${winnerTeam.preset.text}`;
+            document.getElementById('victory-modal').classList.remove('hidden');
+            launchConfetti();
+        }
+
+        function launchConfetti() {
+            const colors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#a855f7', '#ec4899'];
+            for (let i = 0; i < 80; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-10px';
+                conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                conf.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                conf.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 4000);
+            }
+        }
+
+        function openRulesModal() { document.getElementById('rules-modal').classList.remove('hidden'); }
+        function closeRulesModal() { document.getElementById('rules-modal').classList.add('hidden'); }
+        function confirmReset() { document.getElementById('reset-modal').classList.remove('hidden'); }
+        function closeResetModal() { document.getElementById('reset-modal').classList.add('hidden'); }
+
+        function resetToSetup() {
+            closeResetModal();
+            document.querySelectorAll('.confetti').forEach(el => el.remove());
+            document.getElementById('victory-modal').classList.add('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('btn-reset').classList.add('hidden');
+            document.getElementById('setup-screen').classList.remove('hidden');
+            renderTopicsFilter();
+        }
+
+        // Inicializar pantalla de configuración con 2 equipos por defecto
+        window.onload = () => {
+            setTeamCount(2);
+            renderTopicsFilter();
+        };
+    </script>
+</body>
+</html>
