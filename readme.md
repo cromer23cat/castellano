@@ -21,9 +21,12 @@ Col·lecció d'eines web interactives i gamificades per al treball de la llengua
 
 ---
 
-## 🔗 Altres àrees educatives
-* **📐 [Matemàtiques](https://cromer23cat.github.io/matematiques/)** — Càlcul mental, taules, lògica i geometria.
-* **🌍 [Medi (Cicle Superior)](https://cromer23cat.github.io/mediCS/)** — Història, éssers vius, institucions i paisatges.
+## 🔗 Altres espais educatius
+* **🧭 [Eines Educatives](https://cromer23cat.github.io/eineseducatives/)** — Guia per anar a totes.
+* **📐 [Matemàtiques](https://cromer23cat.github.io/matematiques/)** — Apps i jocs de matemàtiques.
+* **🌍 [Medi (Cicle Superior)](https://cromer23cat.github.io/mediCS/)** — Apps i jocs de Coneixement del Medi Natural i Social de Cicle Superior.
+* **✨ [Eines Interessants](https://cromer23cat.github.io/einesinteressants/)** — Eines interessants per l'aula.
+* **🍎 [Eines per a Docents](https://cromer23cat.github.io/einesdocents/)** — Plataformes i recursos oberts per a docents.
 
 ---
 
